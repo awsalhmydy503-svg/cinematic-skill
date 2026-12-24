@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-echo === Cinema Skill Arabic Factory v2.2.1 ===
+echo === Cinema Skill Arabic Factory v2.2.2 ===
 if not exist ".venv" (
     python -m venv .venv
 )

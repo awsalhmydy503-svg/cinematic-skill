@@ -43,7 +43,7 @@ def main():
         if i in timing:
             start, dur = timing[i]["start"], timing[i]["duration"]
         else:
-            dur = len(re.sub(r"[^A-Za-z]", "", l["spoken"])) / LPS
+            dur = max(1, len(re.sub(r"[^A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", "", l["spoken"]))) / LPS
             start = cursor
             cursor += dur + l.get("gap_after", 0.45)
         typed = l.get("typed", "") or "--"

@@ -32,7 +32,7 @@ LPS_TOL = 0.35        # flag a line whose letters/sec is more than 35% off the m
 
 
 def run(cmd):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         sys.exit(f"FAILED: {' '.join(map(str, cmd))}\n{r.stderr[-1500:]}")
     return r
@@ -53,8 +53,11 @@ def silences(path):
 
 
 def weight(text):
-    """Rough speaking-time weight: letters, plus allowances for commas and sentence breaks inside the line."""
-    return len(re.sub(r"[^A-Za-z]", "", text)) + 6 * text.count(",") + 14 * len(re.findall(r"[.!?](?=\s+\S)", text.strip()))
+    """Rough speaking-time weight: Latin & Arabic letters, plus punctuation allowances (always >= 1)."""
+    letters = len(re.sub(r"[^A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", "", text))
+    commas = text.count(",") + text.count("،")
+    breaks = len(re.findall(r"[.!?؟؛](?=\s+\S)", text.strip()))
+    return max(1, letters + 6 * commas + 14 * breaks)
 
 
 def choose_cuts(cands, w, start, end, p0=0.55):
@@ -120,31 +123,48 @@ def main():
         sil, total = silences(wav)
         speech_start = sil[0][1] if sil and sil[0][0] < 0.05 else 0.0
         speech_end = sil[-1][0] if sil and sil[-1][1] >= total - 0.05 else total
-        inner = [(s, e) for s, e in sil if s > speech_start + 0.05 and e < speech_end - 0.05]
         lines = take["lines"]
         w = [weight(l["spoken"]) for l in lines]
-        forced = {i: float(cut_before[str(l["id"])]) for i, l in enumerate(lines) if i > 0 and str(l["id"]) in cut_before}
-        edges = [0] + sorted(forced) + [len(lines)]
-        bounds = [speech_start - 0.05]
-        for a_i, b_i in zip(edges, edges[1:]):
-            g0 = speech_start if a_i == 0 else forced[a_i]
-            g1 = speech_end if b_i == len(lines) else forced[b_i]
-            cands = [(s, e) for s, e in inner if s > g0 + 0.05 and e < g1 - 0.05]
-            cuts = choose_cuts(cands, w[a_i:b_i], g0, g1)
-            if cuts is None:
-                sys.exit(f"{take['take']}: only {len(cands)} pauses for {b_i - a_i} lines; re-record with clearer pauses "
-                         "or add a cut_before override in audio/overrides.json")
-            bounds += [(s + e) / 2 for s, e in cuts]
-            if b_i < len(lines):
-                bounds.append(forced[b_i])
-        bounds.append(speech_end + 0.05)
+        if speech_end <= speech_start + 0.1:
+            # Completely silent placeholder take: split proportionally across [0, total]
+            print(f"[split_takes] WARN: {take['take']} appears silent; splitting {len(lines)} lines proportionally.", file=sys.stderr)
+            tot_w = max(1, sum(w))
+            acc = 0.0
+            bounds = [0.0]
+            for wi in w[:-1]:
+                acc += wi
+                bounds.append(total * acc / tot_w)
+            bounds.append(total)
+        else:
+            inner = [(s, e) for s, e in sil if s > speech_start + 0.05 and e < speech_end - 0.05]
+            forced = {i: float(cut_before[str(l["id"])]) for i, l in enumerate(lines) if i > 0 and str(l["id"]) in cut_before}
+            edges = [0] + sorted(forced) + [len(lines)]
+            bounds = [max(0.0, speech_start - 0.05)]
+            for a_i, b_i in zip(edges, edges[1:]):
+                g0 = speech_start if a_i == 0 else forced[a_i]
+                g1 = speech_end if b_i == len(lines) else forced[b_i]
+                cands = [(s, e) for s, e in inner if s > g0 + 0.05 and e < g1 - 0.05]
+                cuts = choose_cuts(cands, w[a_i:b_i], g0, g1)
+                if cuts is None:
+                    # Graceful proportional fallback instead of crashing on Arabic TTS takes
+                    sub_w = w[a_i:b_i]
+                    tot_w = max(1, sum(sub_w))
+                    acc = 0.0
+                    for wi in sub_w[:-1]:
+                        acc += wi
+                        bounds.append(g0 + (g1 - g0) * acc / tot_w)
+                else:
+                    bounds += [(s + e) / 2 for s, e in cuts]
+                if b_i < len(lines):
+                    bounds.append(forced[b_i])
+            bounds.append(min(total, speech_end + 0.05))
         for i, line in enumerate(lines):
             t0, t1 = max(0.0, bounds[i]), min(total, bounds[i + 1])
             run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}", "-i", str(wav),
                  "-ar", "48000", "-ac", "1", str(odir / f"seg{line['id']:02d}.wav")])
             pause = sum(min(e, t1) - max(s, t0) for s, e in sil if e > t0 and s < t1)
             speech = max(0.01, (t1 - t0) - pause)
-            letters = len(re.sub(r"[^A-Za-z]", "", line["spoken"]))
+            letters = max(1, len(re.sub(r"[^A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", "", line["spoken"])))
             report.append({"id": line["id"], "take": take["take"], "start": round(t0, 3), "end": round(t1, 3),
                            "speech_s": round(speech, 2), "letters": letters, "lps": round(letters / speech, 2), "text": line["text"]})
             last = i == len(lines) - 1

@@ -44,8 +44,8 @@
 </head>
 <body>
 <header>
-  <h1>🎬 مصنع سينما سكيل (الإصدار 2.1)</h1>
-  <span class="badge">تشغيل محلي مجاني • بدون API مدفوع</span>
+  <h1>🎬 مصنع سينما سكيل (الإصدار 2.2)</h1>
+  <span class="badge">وضع آمن: workers=1 • 7.9GB RAM • مجاني</span>
 </header>
 <nav>
   <button class="active" onclick="showTab('dash', this)">لوحة المتابعة</button>
@@ -207,7 +207,7 @@ async function refreshAll() {
   const eOpts = eps.map(e=>`<option value="${e.id}">${e.title} (#${e.episode_number})</option>`).join("");
   const prevEp = $("sc-ep").value; $("sc-ep").innerHTML = eOpts; if(prevEp) $("sc-ep").value = prevEp;
   $("projects-tbl").innerHTML = projs.length ? `<table><tr><th>#</th><th>العنوان</th><th>النوع</th><th>النسبة</th><th>المظهر</th></tr>` + projs.map(p=>`<tr><td>${p.id}</td><td>${p.title}</td><td>${p.kind}</td><td>${p.aspect_ratio}</td><td>${p.look}</td></tr>`).join("") + `</table>` : "لا توجد مشاريع بعد.";
-  $("episodes-tbl").innerHTML = eps.length ? `<table><tr><th>#</th><th>العنوان</th><th>المدة</th><th>الحالة</th><th>إجراءات</th></tr>` + eps.map(e=>`<tr><td>${e.episode_number}</td><td>${e.title}</td><td>${e.target_duration_sec}ث</td><td>${pill(e.status)}</td><td><button class="btn sm sec" onclick="enqueueEp('export-script',${e.id})">تصدير script.json</button> <button class="btn sm sec" onclick="enqueueEp('audit-licenses',${e.id})">فحص التراخيص</button></td></tr>`).join("") + `</table>` : "لا توجد حلقات بعد.";
+  $("episodes-tbl").innerHTML = eps.length ? `<table><tr><th>#</th><th>العنوان</th><th>المدة</th><th>الحالة</th><th>إجراءات</th></tr>` + eps.map(e=>`<tr><td>${e.episode_number}</td><td>${e.title}</td><td>${e.target_duration_sec}ث</td><td>${pill(e.status)}</td><td><button class="btn sm" onclick="buildVideo(${e.id},'draft')">🎬 مسودة 720p</button> <button class="btn sm sec" onclick="buildVideo(${e.id},'final')">🎥 نهائي 1080p</button> <button class="btn sm sec" onclick="enqueueEp('generate-scene',${e.id})">توليد scene.py</button> <button class="btn sm sec" onclick="enqueueEp('export-script',${e.id})">script.json</button> <button class="btn sm sec" onclick="enqueueEp('audit-licenses',${e.id})">التراخيص</button></td></tr>`).join("") + `</table>` : "لا توجد حلقات بعد.";
   $("chars-tbl").innerHTML = chars.length ? `<table><tr><th>الاسم</th><th>الدور</th><th>الصوت</th><th>الوصف الثابت</th></tr>` + chars.map(c=>`<tr><td>${c.name}</td><td>${c.role}</td><td>${c.voice_id}</td><td>${c.appearance_desc}</td></tr>`).join("") + `</table>` : "لا توجد شخصيات بعد.";
   $("assets-tbl").innerHTML = assets.length ? `<table><tr><th>العنوان</th><th>النوع</th><th>الترخيص</th><th>الحالة</th></tr>` + assets.map(a=>`<tr><td>${a.title}</td><td>${a.kind}</td><td>${a.license_name}</td><td>${pill(a.license_status)}</td></tr>`).join("") + `</table>` : "لا توجد أصول مسجلة.";
   renderJobs(jobs);
@@ -231,6 +231,7 @@ async function addShot(e){ e.preventDefault(); await api("/api/shots",{method:"P
 async function regenShot(sid, eid){ await api(`/api/shots/${sid}/regenerate?episode_id=${eid}`,{method:"POST"}); toast("أُضيفت مهمة إعادة توليد اللقطة"); loadScenes(); }
 async function addAsset(e){ e.preventDefault(); await api("/api/assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("a-title").value,kind:$("a-kind").value,license_name:$("a-lic").value,license_status:$("a-st").value})}); e.target.reset(); toast("تم تسجيل الأصل"); refreshAll(); }
 async function enqueueEp(type, eid){ await api(`/api/jobs/${type}/${eid}`,{method:"POST"}); toast("أُضيفت المهمة للطابور"); refreshAll(); }
+async function buildVideo(eid, q){ await api(`/api/jobs/build-video/${eid}?quality=${q}`,{method:'POST'}); toast(q==='final'?'أُضيفت مهمة توليد 1080p':'أُضيفت مهمة توليد مسودة 720p'); refreshAll(); }
 async function runNextJob(){ const r = await api("/api/jobs/run-next",{method:"POST"}); toast(r.status ? `انتهت المهمة #${r.id}: ${r.status}` : r.message); refreshAll(); }
 async function retryJob(jid){ await api(`/api/jobs/${jid}/retry`,{method:"POST"}); toast("أُعيدت المهمة للطابور"); loadJobs(); }
 refreshAll();

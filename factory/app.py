@@ -30,7 +30,7 @@ from factory.license_guard import audit_episode, load_registry
 
 STATIC_DIR = pathlib.Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="Cinema Skill Arabic Factory", version="2.1.0")
+app = FastAPI(title="Cinema Skill Arabic Factory", version="2.2.0")
 
 
 @app.on_event("startup")
@@ -237,3 +237,18 @@ def api_retry(job_id: int):
         return retry_job(job_id, db_path=DEFAULT_DB)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/api/jobs/generate-scene/{episode_id}")
+def api_enqueue_scene(episode_id: int):
+    return enqueue("generate_scene", episode_id=episode_id, db_path=DEFAULT_DB)
+
+
+@app.post("/api/jobs/build-video/{episode_id}")
+def api_enqueue_build_video(episode_id: int, quality: str = "draft", edge_voice: str = "ar-SA-HamedNeural", caption_style: str = "clean"):
+    return enqueue(
+        "build_video",
+        episode_id=episode_id,
+        payload={"quality": quality, "edge_voice": edge_voice, "caption_style": caption_style},
+        db_path=DEFAULT_DB,
+    )

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>مصنع سينما سكيل — لوحة التحكم العربية</title>
+<style>
+  :root {
+    --bg: #0e1014; --panel: #171a21; --border: #272b36;
+    --text: #eef0f4; --muted: #9aa3b2; --accent: #eab308;
+    --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; font-family: "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+  header .badge { font-size: .8rem; background: #232836; padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+  nav { display: flex; gap: 6px; padding: 12px 24px; background: #12151c; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  nav button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  nav button.active { background: var(--panel); color: var(--accent); border-color: var(--border); }
+  main { max-width: 1180px; margin: 20px auto; padding: 0 20px 60px; }
+  .tab { display: none; } .tab.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .kpi .num { font-size: 1.9rem; font-weight: 800; color: var(--accent); }
+  .kpi .lbl { color: var(--muted); font-size: .85rem; }
+  h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  form.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); }
+  input, select, textarea { background: #0e1014; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+  button.btn { background: var(--accent); color: #111; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+  button.btn.sec { background: #262b38; color: var(--text); }
+  button.btn.sm { padding: 5px 10px; font-size: .8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+  .pill.ok { background: rgba(34,197,94,.18); color: var(--ok); }
+  .pill.warn { background: rgba(245,158,11,.18); color: var(--warn); }
+  .pill.bad { background: rgba(239,68,68,.18); color: var(--bad); }
+  .pill.blue { background: rgba(59,130,246,.18); color: var(--blue); }
+  #toast { position: fixed; bottom: 18px; left: 18px; background: #232836; border: 1px solid var(--accent); color: var(--text); padding: 10px 16px; border-radius: 10px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 مصنع سينما سكيل (الإصدار 2.1)</h1>
+  <span class="badge">تشغيل محلي مجاني • بدون API مدفوع</span>
+</header>
+<nav>
+  <button class="active" onclick="showTab('dash', this)">لوحة المتابعة</button>
+  <button onclick="showTab('projects', this)">المشاريع والحلقات</button>
+  <button onclick="showTab('chars', this)">الشخصيات</button>
+  <button onclick="showTab('scenes', this)">المشاهد واللقطات</button>
+  <button onclick="showTab('assets', this)">الأصول والتراخيص</button>
+  <button onclick="showTab('jobs', this)">طابور المهام</button>
+</nav>
+<main>
+  <section id="tab-dash" class="tab active">
+    <div class="grid" id="kpis"></div>
+    <div class="card">
+      <h2>تقرير العتاد والوضع الموصى به</h2>
+      <div id="hw">جاري الفحص...</div>
+    </div>
+  </section>
+
+  <section id="tab-projects" class="tab">
+    <div class="card">
+      <h2>إنشاء فيلم / مسلسل جديد</h2>
+      <form class="row" onsubmit="addProject(event)">
+        <label>العنوان <input id="p-title" required placeholder="مثال: حكايات الزمن" /></label>
+        <label>النوع
+          <select id="p-kind">
+            <option value="series">مسلسل</option>
+            <option value="film">فيلم</option>
+            <option value="documentary">وثائقي</option>
+            <option value="short">مقطع قصير</option>
+          </select>
+        </label>
+        <label>النسبة
+          <select id="p-ar"><option value="16:9">16:9 (يوتيوب)</option><option value="9:16">9:16 (ريلز/شورتس)</option></select>
+        </label>
+        <label>المظهر البصري
+          <select id="p-look">
+            <option value="wall">wall (لوحة تحقيق)</option><option value="slate">slate (رمادي)</option>
+            <option value="studio">studio (أبيض)</option><option value="charcoal">charcoal (داكن)</option>
+            <option value="paper">paper (ورقي)</option><option value="blueprint">blueprint (هندسي)</option>
+            <option value="night">night (ليلي)</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">إضافة المشروع</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>إضافة حلقة</h2>
+      <form class="row" onsubmit="addEpisode(event)">
+        <label>المشروع <select id="e-proj" required></select></label>
+        <label>رقم الحلقة <input id="e-num" type="number" value="1" min="1" /></label>
+        <label>عنوان الحلقة <input id="e-title" required placeholder="الحلقة الأولى" /></label>
+        <label>المدة (ثانية) <input id="e-dur" type="number" value="60" min="10" /></label>
+        <button class="btn" type="submit">إضافة الحلقة</button>
+      </form>
+    </div>
+    <div class="card"><h2>المشاريع الحالية</h2><div id="projects-tbl"></div></div>
+    <div class="card"><h2>الحلقات</h2><div id="episodes-tbl"></div></div>
+  </section>
+
+  <section id="tab-chars" class="tab">
+    <div class="card">
+      <h2>إضافة شخصية (Series Bible)</h2>
+      <form class="row" onsubmit="addChar(event)">
+        <label>المشروع <select id="c-proj" required></select></label>
+        <label>الاسم <input id="c-name" required /></label>
+        <label>الدور <input id="c-role" placeholder="الراوي / البطل" /></label>
+        <label>الصوت <input id="c-voice" placeholder="ar-SA-HamedNeural" /></label>
+        <label>المظهر والملابس <input id="c-look" placeholder="وصف ثابت للوجه واللباس" /></label>
+        <button class="btn" type="submit">حفظ الشخصية</button>
+      </form>
+    </div>
+    <div class="card"><h2>سجل الشخصيات</h2><div id="chars-tbl"></div></div>
+  </section>
+
+  <section id="tab-scenes" class="tab">
+    <div class="card">
+      <h2>اختيار الحلقة وإضافة مشهد</h2>
+      <form class="row" onsubmit="addScene(event)">
+        <label>الحلقة <select id="sc-ep" onchange="loadScenes()"></select></label>
+        <label>رقم المشهد <input id="sc-num" type="number" value="1" min="1" /></label>
+        <label>الوقت <select id="sc-tod"><option>نهار</option><option>ليل</option><option>فجر</option><option>مساء</option></select></label>
+        <label>ملخص المشهد <input id="sc-sum" required placeholder="مقدمة تاريخية عن المكان" /></label>
+        <button class="btn" type="submit">إضافة مشهد</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>إضافة لقطة جديدة</h2>
+      <form class="row" onsubmit="addShot(event)">
+        <label>المشهد <select id="sh-sc" required></select></label>
+        <label>رقم اللقطة <input id="sh-num" type="number" value="1" min="1" /></label>
+        <label>النص المنطوق <input id="sh-txt" required placeholder="في عام 1903 بدأت الحكاية..." /></label>
+        <label>حركة الكاميرا
+          <select id="sh-cam"><option value="zoom_in">zoom_in</option><option value="zoom_out">zoom_out</option><option value="pan_left">pan_left</option><option value="pan_right">pan_right</option></select>
+        </label>
+        <button class="btn" type="submit">إضافة لقطة</button>
+      </form>
+    </div>
+    <div class="card"><h2>المشاهد واللقطات</h2><div id="scenes-view">اختر حلقة لعرض مشاهدها.</div></div>
+  </section>
+
+  <section id="tab-assets" class="tab">
+    <div class="card">
+      <h2>تسجيل أصل جديد في حاجز التراخيص</h2>
+      <form class="row" onsubmit="addAsset(event)">
+        <label>العنوان <input id="a-title" required placeholder="صورة أرشيفية / خط / موسيقى" /></label>
+        <label>النوع <select id="a-kind"><option value="image">صورة</option><option value="audio">صوت</option><option value="music">موسيقى</option><option value="font">خط</option><option value="video">فيديو</option></select></label>
+        <label>الترخيص <input id="a-lic" placeholder="CC0 / MIT / SIL OFL" /></label>
+        <label>حالة الاستخدام التجاري
+          <select id="a-st">
+            <option value="commercial_ok">مسموح تجارياً</option>
+            <option value="attribution_required">يتطلب إسناد</option>
+            <option value="non_commercial">غير تجاري (محظور)</option>
+            <option value="unknown">غير معروف (محظور)</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">إضافة الأصل</button>
+      </form>
+    </div>
+    <div class="card"><h2>الأصول المسجلة</h2><div id="assets-tbl"></div></div>
+  </section>
+
+  <section id="tab-jobs" class="tab">
+    <div class="card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn" onclick="runNextJob()">▶ تشغيل المهمة التالية</button>
+      <button class="btn sec" onclick="loadJobs()">تحديث السجل</button>
+    </div>
+    <div class="card"><h2>سجل المهام ونقاط الاستئناف</h2><div id="jobs-tbl"></div></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+function toast(msg) { const t=$("toast"); t.textContent=msg; t.style.display="block"; setTimeout(()=>t.style.display="none", 3000); }
+async function api(url, opts) { const r=await fetch(url, opts); if(!r.ok) { const e=await r.text(); throw new Error(e); } return r.json(); }
+function showTab(name, btn) {
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  $("tab-"+name).classList.add("active"); btn.classList.add("active");
+  refreshAll();
+}
+function pill(s) {
+  if(["commercial_ok","done","approved"].includes(s)) return `<span class="pill ok">${s}</span>`;
+  if(["attribution_required","pending","queued"].includes(s)) return `<span class="pill warn">${s}</span>`;
+  if(["non_commercial","unknown","failed"].includes(s)) return `<span class="pill bad">${s}</span>`;
+  return `<span class="pill blue">${s}</span>`;
+}
+async function refreshAll() {
+  const [st, hw, projs, eps, chars, assets, jobs] = await Promise.all([
+    api("/api/stats"), api("/api/hardware"), api("/api/projects"), api("/api/episodes"),
+    api("/api/characters"), api("/api/assets"), api("/api/jobs")
+  ]);
+  $("kpis").innerHTML = [
+    ["المشاريع", st.projects], ["الحلقات", st.episodes], ["الشخصيات", st.characters],
+    ["اللقطات", st.shots], ["مهام معلّقة", st.pending_jobs], ["أصول محظورة", st.blocked_assets]
+  ].map(([l,n])=>`<div class="card kpi"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+  $("hw").innerHTML = `<b>${hw.recommended_label}</b><br>النظام: ${hw.os} | الأنوية: ${hw.cpu_cores} | الرام: ${hw.ram_gb ?? "غير معروف"} GB | القرص الحر: ${hw.free_disk_gb} GB | GPU: ${hw.gpu.name}`;
+  const pOpts = projs.map(p=>`<option value="${p.id}">${p.title}</option>`).join("");
+  $("e-proj").innerHTML = pOpts; $("c-proj").innerHTML = pOpts;
+  const eOpts = eps.map(e=>`<option value="${e.id}">${e.title} (#${e.episode_number})</option>`).join("");
+  const prevEp = $("sc-ep").value; $("sc-ep").innerHTML = eOpts; if(prevEp) $("sc-ep").value = prevEp;
+  $("projects-tbl").innerHTML = projs.length ? `<table><tr><th>#</th><th>العنوان</th><th>النوع</th><th>النسبة</th><th>المظهر</th></tr>` + projs.map(p=>`<tr><td>${p.id}</td><td>${p.title}</td><td>${p.kind}</td><td>${p.aspect_ratio}</td><td>${p.look}</td></tr>`).join("") + `</table>` : "لا توجد مشاريع بعد.";
+  $("episodes-tbl").innerHTML = eps.length ? `<table><tr><th>#</th><th>العنوان</th><th>المدة</th><th>الحالة</th><th>إجراءات</th></tr>` + eps.map(e=>`<tr><td>${e.episode_number}</td><td>${e.title}</td><td>${e.target_duration_sec}ث</td><td>${pill(e.status)}</td><td><button class="btn sm sec" onclick="enqueueEp('export-script',${e.id})">تصدير script.json</button> <button class="btn sm sec" onclick="enqueueEp('audit-licenses',${e.id})">فحص التراخيص</button></td></tr>`).join("") + `</table>` : "لا توجد حلقات بعد.";
+  $("chars-tbl").innerHTML = chars.length ? `<table><tr><th>الاسم</th><th>الدور</th><th>الصوت</th><th>الوصف الثابت</th></tr>` + chars.map(c=>`<tr><td>${c.name}</td><td>${c.role}</td><td>${c.voice_id}</td><td>${c.appearance_desc}</td></tr>`).join("") + `</table>` : "لا توجد شخصيات بعد.";
+  $("assets-tbl").innerHTML = assets.length ? `<table><tr><th>العنوان</th><th>النوع</th><th>الترخيص</th><th>الحالة</th></tr>` + assets.map(a=>`<tr><td>${a.title}</td><td>${a.kind}</td><td>${a.license_name}</td><td>${pill(a.license_status)}</td></tr>`).join("") + `</table>` : "لا توجد أصول مسجلة.";
+  renderJobs(jobs);
+  if($("sc-ep").value) loadScenes();
+}
+function renderJobs(jobs) {
+  $("jobs-tbl").innerHTML = jobs.length ? `<table><tr><th>#</th><th>النوع</th><th>الحلقة</th><th>الحالة</th><th>المحاولات</th><th>إجراء</th></tr>` + jobs.map(j=>`<tr><td>${j.id}</td><td>${j.job_type}</td><td>${j.episode_id??"-"}</td><td>${pill(j.status)}</td><td>${j.attempts}/${j.max_attempts}</td><td>${j.status==="failed"?`<button class="btn sm" onclick="retryJob(${j.id})">إعادة المحاولة</button>`:(j.log_text||j.error_text||"-").slice(0,60)}</td></tr>`).join("") + `</table>` : "لا توجد مهام بعد.";
+}
+async function loadJobs(){ renderJobs(await api("/api/jobs")); }
+async function addProject(e){ e.preventDefault(); await api("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("p-title").value,kind:$("p-kind").value,aspect_ratio:$("p-ar").value,look:$("p-look").value})}); e.target.reset(); toast("تم إنشاء المشروع"); refreshAll(); }
+async function addEpisode(e){ e.preventDefault(); await api("/api/episodes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({project_id:+$("e-proj").value,episode_number:+$("e-num").value,title:$("e-title").value,target_duration_sec:+$("e-dur").value})}); e.target.reset(); toast("تمت إضافة الحلقة"); refreshAll(); }
+async function addChar(e){ e.preventDefault(); await api("/api/characters",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({project_id:+$("c-proj").value,name:$("c-name").value,role:$("c-role").value,voice_id:$("c-voice").value,appearance_desc:$("c-look").value})}); e.target.reset(); toast("تم حفظ الشخصية"); refreshAll(); }
+async function addScene(e){ e.preventDefault(); await api("/api/scenes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({episode_id:+$("sc-ep").value,scene_number:+$("sc-num").value,time_of_day:$("sc-tod").value,summary:$("sc-sum").value})}); e.target.reset(); toast("تمت إضافة المشهد"); loadScenes(); }
+async function loadScenes(){
+  const ep = $("sc-ep").value; if(!ep) return;
+  const scs = await api(`/api/episodes/${ep}/scenes`);
+  $("sh-sc").innerHTML = scs.map(s=>`<option value="${s.id}">مشهد ${s.scene_number}: ${s.summary}</option>`).join("");
+  $("scenes-view").innerHTML = scs.length ? scs.map(s=>`<div style="margin-bottom:14px"><b>مشهد ${s.scene_number} (${s.time_of_day})</b> — ${s.summary}<table><tr><th>اللقطة</th><th>النص</th><th>الكاميرا</th><th>الحالة</th><th></th></tr>` + s.shots.map(sh=>`<tr><td>${sh.shot_number}</td><td>${sh.narration_line}</td><td>${sh.camera_move}</td><td>${pill(sh.status)}</td><td><button class="btn sm sec" onclick="regenShot(${sh.id},${ep})">إعادة توليد</button></td></tr>`).join("") + `</table></div>`).join("") : "لا توجد مشاهد في هذه الحلقة.";
+}
+async function addShot(e){ e.preventDefault(); await api("/api/shots",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scene_id:+$("sh-sc").value,episode_id:+$("sc-ep").value,shot_number:+$("sh-num").value,narration_line:$("sh-txt").value,camera_move:$("sh-cam").value})}); e.target.reset(); toast("تمت إضافة اللقطة"); loadScenes(); }
+async function regenShot(sid, eid){ await api(`/api/shots/${sid}/regenerate?episode_id=${eid}`,{method:"POST"}); toast("أُضيفت مهمة إعادة توليد اللقطة"); loadScenes(); }
+async function addAsset(e){ e.preventDefault(); await api("/api/assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("a-title").value,kind:$("a-kind").value,license_name:$("a-lic").value,license_status:$("a-st").value})}); e.target.reset(); toast("تم تسجيل الأصل"); refreshAll(); }
+async function enqueueEp(type, eid){ await api(`/api/jobs/${type}/${eid}`,{method:"POST"}); toast("أُضيفت المهمة للطابور"); refreshAll(); }
+async function runNextJob(){ const r = await api("/api/jobs/run-next",{method:"POST"}); toast(r.status ? `انتهت المهمة #${r.id}: ${r.status}` : r.message); refreshAll(); }
+async function retryJob(jid){ await api(`/api/jobs/${jid}/retry`,{method:"POST"}); toast("أُعيدت المهمة للطابور"); loadJobs(); }
+refreshAll();
+</script>
+</body>
+</html>

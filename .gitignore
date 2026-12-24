@@ -3,3 +3,7 @@ node_modules/
 __pycache__/
 *.pyc
 shots/
+
+.venv/
+projects/
+factory/cinema_factory.db

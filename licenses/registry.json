@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "policy": "commercial_production",
+  "items": [
+    {
+      "id": "cinematic-skill",
+      "kind": "engine",
+      "name": "Cinematic Skill (Moh4696)",
+      "license": "MIT",
+      "status": "commercial_ok",
+      "attribution": "Copyright (c) 2026 exploraX"
+    },
+    {
+      "id": "font-cairo",
+      "kind": "font",
+      "name": "Cairo",
+      "license": "SIL OFL 1.1",
+      "status": "commercial_ok",
+      "attribution": "Google Fonts / Cairo"
+    },
+    {
+      "id": "font-tajawal",
+      "kind": "font",
+      "name": "Tajawal",
+      "license": "SIL OFL 1.1",
+      "status": "commercial_ok",
+      "attribution": "Google Fonts / Tajawal"
+    },
+    {
+      "id": "font-amiri",
+      "kind": "font",
+      "name": "Amiri",
+      "license": "SIL OFL 1.1",
+      "status": "commercial_ok",
+      "attribution": "Google Fonts / Amiri"
+    },
+    {
+      "id": "font-bebas",
+      "kind": "font",
+      "name": "Bebas Neue",
+      "license": "SIL OFL 1.1",
+      "status": "commercial_ok",
+      "attribution": "Google Fonts / Bebas Neue"
+    },
+    {
+      "id": "font-homemade",
+      "kind": "font",
+      "name": "Homemade Apple",
+      "license": "Apache 2.0",
+      "status": "commercial_ok",
+      "attribution": "Google Fonts / Homemade Apple"
+    },
+    {
+      "id": "sfx-synth",
+      "kind": "sfx",
+      "name": "build_sfx.py synthetic audio",
+      "license": "MIT / Original",
+      "status": "commercial_ok",
+      "attribution": ""
+    },
+    {
+      "id": "tts-piper",
+      "kind": "tts",
+      "name": "Piper TTS (local ONNX)",
+      "license": "MIT (verify model voice card)",
+      "status": "attribution_required",
+      "attribution": "Verify individual ONNX voice license before commercial release"
+    },
+    {
+      "id": "tts-edge",
+      "kind": "tts",
+      "name": "edge-tts (online neural voice)",
+      "license": "Unofficial client / Microsoft terms",
+      "status": "unknown",
+      "attribution": "Review commercial usage terms before publishing"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Python packages the skill's scripts use:
+#   pip install -r requirements.txt
+# ffmpeg and ffprobe must be on PATH as well.
+skia-python>=87.6     # the film engine (tested with 144.1)
+numpy>=1.24
+pillow>=10
+arabic-reshaper>=3.0.0  # Arabic ligature shaping in engine.py and captions.py
+python-bidi>=0.4.2      # RTL/BiDi reordering for Arabic text
+scipy>=1.10           # optional: faster sound-effects render
+# Optional Arabic TTS (check commercial terms before publishing):
+#   pip install edge-tts

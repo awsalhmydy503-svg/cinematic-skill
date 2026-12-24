@@ -44,7 +44,7 @@
 </head>
 <body>
 <header>
-  <h1>🎬 مصنع سينما سكيل (الإصدار 2.2)</h1>
+  <h1>🎬 مصنع سينما سكيل (الإصدار 2.2.1)</h1>
   <span class="badge">وضع آمن: workers=1 • 7.9GB RAM • مجاني</span>
 </header>
 <nav>
@@ -214,7 +214,7 @@ async function refreshAll() {
   if($("sc-ep").value) loadScenes();
 }
 function renderJobs(jobs) {
-  $("jobs-tbl").innerHTML = jobs.length ? `<table><tr><th>#</th><th>النوع</th><th>الحلقة</th><th>الحالة</th><th>المحاولات</th><th>إجراء</th></tr>` + jobs.map(j=>`<tr><td>${j.id}</td><td>${j.job_type}</td><td>${j.episode_id??"-"}</td><td>${pill(j.status)}</td><td>${j.attempts}/${j.max_attempts}</td><td>${j.status==="failed"?`<button class="btn sm" onclick="retryJob(${j.id})">إعادة المحاولة</button>`:(j.log_text||j.error_text||"-").slice(0,60)}</td></tr>`).join("") + `</table>` : "لا توجد مهام بعد.";
+  $("jobs-tbl").innerHTML = jobs.length ? `<table><tr><th>#</th><th>النوع</th><th>الحلقة</th><th>الحالة</th><th>المحاولات</th><th>إجراء</th></tr>` + jobs.map(j=>`<tr><td>${j.id}</td><td>${j.job_type}</td><td>${j.episode_id??"-"}</td><td>${pill(j.status)}</td><td>${j.attempts}/${j.max_attempts}</td><td>${j.status==="failed"?`<button class="btn sm" onclick="retryJob(${j.id})">إعادة المحاولة</button> <span style="color:var(--bad);font-size:.78rem">${(j.error_text||"").slice(0,80)}</span>`:(j.log_text||"-").slice(0,80)}</td></tr>`).join("") + `</table>` : "لا توجد مهام بعد.";
 }
 async function loadJobs(){ renderJobs(await api("/api/jobs")); }
 async function addProject(e){ e.preventDefault(); await api("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("p-title").value,kind:$("p-kind").value,aspect_ratio:$("p-ar").value,look:$("p-look").value})}); e.target.reset(); toast("تم إنشاء المشروع"); refreshAll(); }

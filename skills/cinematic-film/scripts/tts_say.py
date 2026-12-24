@@ -112,6 +112,7 @@ def main():
                 cmd = ["espeak-ng", "-m", "-s", str(a.rate), "-w", str(raw)] + (["-v", a.voice] if a.voice else []) + [ssml]
                 run(cmd); to_wav(raw, out)
             elif engine == "edge":
+                import time as _time
                 voice = a.edge_voice or a.voice or "ar-SA-HamedNeural"
                 rate_pct = int(round((a.rate - 165) / 165.0 * 100))
                 rate_arg = f"{rate_pct:+d}%"
@@ -119,8 +120,26 @@ def main():
                 for idx, line_txt in enumerate(lines):
                     mp3 = tmp / f"{name}_{idx}.mp3"
                     wav = tmp / f"{name}_{idx}.wav"
-                    run(["edge-tts", "--voice", voice, f"--rate={rate_arg}", "--text", line_txt, "--write-media", str(mp3)])
-                    to_wav(mp3, wav)
+                    ok = False
+                    last_err = ""
+                    for attempt in range(1, 4):
+                        r = subprocess.run(
+                            ["edge-tts", "--voice", voice, f"--rate={rate_arg}", "--text", line_txt, "--write-media", str(mp3)],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90
+                        )
+                        if r.returncode == 0 and mp3.exists() and mp3.stat().st_size > 100:
+                            ok = True
+                            break
+                        last_err = (r.stderr or r.stdout)[-300:]
+                        _time.sleep(2 * attempt)
+                    if ok:
+                        to_wav(mp3, wav)
+                    else:
+                        # Offline fallback: generate timed silent scratch clip (~0.45s per word, min 3.0s)
+                        # so build_video never stalls on network TimeoutError.
+                        est = max(3.0, len(line_txt.split()) * 0.45)
+                        print(f"[tts_say] WARN: edge-tts timed out on {name}[{idx}] ({last_err.strip()[:80]}); using {est:.1f}s silent placeholder.", file=sys.stderr)
+                        make_silence(int(est * 1000), wav)
                     parts.append(wav)
                     if idx < len(lines) - 1:
                         parts.append(sil)
